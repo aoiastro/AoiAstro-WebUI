@@ -8,16 +8,18 @@ export function useLLM() {
     const [progress, setProgress] = useState<InitProgressReport | null>(null);
     const [isEngineReady, setIsEngineReady] = useState(false);
     const [error, setError] = useState<string | null>(null);
+    const [selectedModel, setSelectedModel] = useState<string>(() => {
+        return localStorage.getItem('aoiastro_model') || DEFAULT_MODEL;
+    });
     const engineRef = useRef<MLCEngine | null>(null);
 
     const initEngine = useCallback(async () => {
-        if (engineRef.current) return;
         setLoading(true);
         setError(null);
 
         try {
-            console.log("Hook: Starting engine initialization...");
-            const engine = await getEngine(DEFAULT_MODEL, (report) => {
+            console.log(`Hook: Starting engine initialization for ${selectedModel}...`);
+            const engine = await getEngine(selectedModel, (report) => {
                 setProgress(report);
             });
             engineRef.current = engine;
@@ -29,7 +31,7 @@ export function useLLM() {
         } finally {
             setLoading(false);
         }
-    }, []);
+    }, [selectedModel]);
 
     const sendMessage = useCallback(async (text: string) => {
         if (!engineRef.current || !text.trim()) return;
@@ -75,14 +77,25 @@ export function useLLM() {
         }
     }, []);
 
+    const changeModel = useCallback(async (modelId: string) => {
+        if (modelId === selectedModel) return;
+        localStorage.setItem('aoiastro_model', modelId);
+        setSelectedModel(modelId);
+        setIsEngineReady(false);
+        setMessages([]);
+        setProgress(null);
+    }, [selectedModel]);
+
     return {
         messages,
         loading,
         progress,
         isEngineReady,
         error,
+        selectedModel,
         initEngine,
         sendMessage,
         clearChat,
+        changeModel,
     };
 }

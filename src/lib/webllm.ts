@@ -1,6 +1,11 @@
 import { CreateMLCEngine, MLCEngine, InitProgressReport } from "@mlc-ai/web-llm";
 
-export const DEFAULT_MODEL = "Qwen2.5-1.5B-Instruct-q4f16_1-MLC";
+export const MODELS = [
+    { id: "Qwen2.5-1.5B-Instruct-q4f16_1-MLC", name: "Qwen2.5 (1.5B) - Default", size: "1.2GB" },
+    { id: "Qwen2.5-0.5B-Instruct-q4f16_1-MLC", name: "Qwen2.5 (0.5B) - Lite / iOS", size: "450MB" },
+];
+
+export const DEFAULT_MODEL = MODELS[0].id;
 
 export interface Message {
     role: "user" | "assistant" | "system";
@@ -10,6 +15,7 @@ export interface Message {
 export type ProgressCallback = (report: InitProgressReport) => void;
 
 let engine: MLCEngine | null = null;
+let currentModelId: string | null = null;
 
 export async function checkWebGPU(): Promise<boolean> {
     const nav = navigator as any;
@@ -32,9 +38,21 @@ export async function getEngine(
 ): Promise<MLCEngine> {
     console.log(`Initialising engine for model: ${selectedModel}`);
 
-    if (engine) {
+    if (engine && currentModelId === selectedModel) {
         console.log("Using existing engine instance.");
         return engine;
+    }
+
+    if (engine) {
+        console.log(`Model changed from ${currentModelId} to ${selectedModel}. Unloading existing engine.`);
+        // Note: In some environments, multiple engine instances may conflict
+        // Unloading old engine explicitly is safer
+        try {
+            await engine.unload();
+        } catch (e) {
+            console.warn("Unload failed, proceeding with replacement", e);
+        }
+        engine = null;
     }
 
     const hasWebGPU = await checkWebGPU();
@@ -49,6 +67,7 @@ export async function getEngine(
                 onProgress(report);
             },
         });
+        currentModelId = selectedModel;
         console.log("Engine initialization successful.");
         return engine;
     } catch (error) {

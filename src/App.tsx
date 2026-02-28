@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useLLM } from './hooks/useLLM';
+import { MODELS } from './lib/webllm';
 import { Send, Trash2, Cpu, Sparkles, Loader2, Info, AlertCircle } from 'lucide-react';
 
 export default function App() {
@@ -9,9 +10,11 @@ export default function App() {
         progress,
         isEngineReady,
         error,
+        selectedModel,
         initEngine,
         sendMessage,
         clearChat,
+        changeModel,
     } = useLLM();
 
     const [input, setInput] = useState('');
@@ -65,11 +68,32 @@ export default function App() {
                             <div className="hero-icon">
                                 <Cpu size={40} />
                             </div>
-                            <div>
+                            <div style={{ width: '100%', maxWidth: '400px' }}>
                                 <h2 style={{ fontSize: '1.5rem', marginBottom: '0.5rem' }}>Welcome to AoiAstro</h2>
-                                <p style={{ color: 'var(--text-muted)', fontSize: '0.875rem' }}>
+                                <p style={{ color: 'var(--text-muted)', fontSize: '0.875rem', marginBottom: '1.5rem' }}>
                                     Local LLM inference directly in your browser. Fast, private, and offline.
                                 </p>
+
+                                <div className="model-select-group glass" style={{ marginBottom: '2rem', padding: '1rem', textAlign: 'left' }}>
+                                    <label style={{ fontSize: '0.65rem', color: 'var(--text-muted)', display: 'block', marginBottom: '0.5rem', fontWeight: '800', letterSpacing: '0.05em' }}>
+                                        SELECT MODEL
+                                    </label>
+                                    <select
+                                        value={selectedModel}
+                                        onChange={(e) => changeModel(e.target.value)}
+                                        className="model-dropdown"
+                                        disabled={loading}
+                                    >
+                                        {MODELS.map(m => (
+                                            <option key={m.id} value={m.id}>{m.name}</option>
+                                        ))}
+                                    </select>
+                                    {selectedModel.includes('0.5B') && (
+                                        <p style={{ fontSize: '0.7rem', color: 'var(--primary)', marginTop: '0.5rem', fontWeight: '500' }}>
+                                            ✨ Recommended for iOS and stable mobile use.
+                                        </p>
+                                    )}
+                                </div>
                             </div>
 
                             {!isEngineReady && !loading && (
@@ -158,7 +182,7 @@ export default function App() {
                 </form>
                 <div className="footer-info" style={{ marginTop: '0.75rem' }}>
                     <Info size={10} />
-                    Running locally with WebLLM • Qwen2.5-1.5B
+                    Running locally with WebLLM • {MODELS.find(m => m.id === selectedModel)?.name}
                 </div>
             </footer>
         </>
